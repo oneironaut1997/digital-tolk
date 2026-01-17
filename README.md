@@ -1,59 +1,157 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Translation Management Service
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A Laravel-based API for managing translations across multiple locales and tags, designed for scalability and performance.
 
-## About Laravel
+## Overview
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+This service provides a RESTful API to store, retrieve, update, and search translations. It supports multiple locales (e.g., en, fr, es) and tags for context (e.g., mobile, desktop, web). The JSON export endpoint supplies translations to frontend applications like Vue.js.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- CRUD operations for translations
+- Search by tags, keys, or content
+- JSON export grouped by locale and tag
+- Token-based authentication using Laravel Sanctum
+- Scalable database schema with indexes and constraints
+- Performance optimized for <200ms responses on endpoints, <500ms on export
+- Command to seed 100k+ records for testing
 
-## Learning Laravel
+## Design Choices
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+- **Architecture**: Follows SOLID principles with a service layer (TranslationService) to encapsulate business logic, separating concerns from controllers.
+- **Database**: Uses Eloquent ORM with relationships. Schema includes foreign keys, indexes on key column, and unique constraints to prevent duplicates.
+- **Authentication**: Laravel Sanctum for API token authentication, securing CRUD endpoints while keeping export public.
+- **Performance**: Eager loading in queries, pagination for listings, optimized export grouping.
+- **Testing**: Unit tests for services and models, feature tests for API endpoints, including performance assertions.
+- **API Documentation**: Uses Swagger/OpenAPI for interactive API documentation.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Setup Instructions
 
-## Laravel Sponsors
+### Option 1: Local Development
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+#### Prerequisites
 
-### Premium Partners
+- PHP 8.1+
+- Composer
+- Node.js and npm (for frontend assets)
+- SQLite or MySQL database
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+#### Installation
 
-## Contributing
+1. Clone the repository:
+   ```bash
+   git clone <repository-url>
+   cd digital-tolk
+   ```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+2. Install PHP dependencies:
+   ```bash
+   composer install
+   ```
 
-## Code of Conduct
+3. Install Node dependencies:
+   ```bash
+   npm install
+   ```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+4. Copy environment file:
+   ```bash
+   cp .env.example .env
+   ```
 
-## Security Vulnerabilities
+5. Generate application key:
+   ```bash
+   php artisan key:generate
+   ```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+6. Run migrations:
+   ```bash
+   php artisan migrate
+   ```
+
+7. Seed initial data:
+   ```bash
+   php artisan db:seed
+   ```
+
+8. (Optional) Seed large dataset for performance testing:
+   ```bash
+   php artisan translations:seed 100000
+   ```
+
+9. Build assets:
+   ```bash
+   npm run build
+   ```
+
+10. Start the server:
+    ```bash
+    php artisan serve
+    ```
+
+### Option 2: Docker Setup
+
+#### Prerequisites
+
+- Docker
+- Docker Compose (optional, for multi-container setup)
+
+#### Installation
+
+1. Clone the repository:
+   ```bash
+   git clone <repository-url>
+   cd digital-tolk
+   ```
+
+2. Build the Docker image:
+   ```bash
+   docker build -t digital-tolk .
+   ```
+
+3. Run the container:
+   ```bash
+   docker run -p 8080:80 -v $(pwd):/var/www digital-tolk
+   ```
+
+4. Access the application at `http://localhost:8080`.
+
+#### Notes
+
+- The Docker setup includes PHP 8.1, Composer, and Nginx.
+- Database is configured for SQLite by default; update `.env` for MySQL if needed.
+- For production, consider using Docker Compose with separate containers for app, database, and nginx.
+
+### API Usage
+
+- **Authentication**: Obtain a token by posting email/password to `POST /api/login`. Use the returned token in `Authorization: Bearer {token}` header for protected endpoints.
+- **Endpoints**:
+  - `POST /api/login` - Authenticate and get token
+  - `GET /api/translations` - List translations (paginated, requires auth)
+  - `POST /api/translations` - Create translation (requires auth)
+  - `GET /api/translations/{id}` - Show translation (requires auth)
+  - `PUT /api/translations/{id}` - Update translation (requires auth)
+  - `DELETE /api/translations/{id}` - Delete translation (requires auth)
+  - `GET /api/translations/search` - Search translations (requires auth)
+  - `GET /api/translations/export` - Export JSON (public)
+
+### API Documentation
+
+The API is documented using Swagger/OpenAPI. Access the interactive documentation at `/api/documentation` after starting the server.
+
+The OpenAPI specification is stored in `storage/api-docs/api-docs.yaml`.
+
+For example, if running locally on port 8000, visit `http://localhost:8000/api/documentation`.
+
+Use the "Authorize" button to enter your Bearer token for protected endpoints.
+
+### Testing
+
+Run tests:
+```bash
+php artisan test
+```
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT License

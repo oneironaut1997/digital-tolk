@@ -1,0 +1,418 @@
+openapi: 3.0.3
+info:
+  title: Translation Management API
+  version: 1.0.0
+  description: API for managing translations
+
+servers:
+  - url: /api
+    description: API server
+
+security:
+  - sanctum: []
+
+paths:
+  /login:
+    post:
+      summary: User login
+      description: Authenticate user and return API token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: test@example.com
+                password:
+                  type: string
+                  format: password
+                  example: password
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Login successful
+                  user:
+                    $ref: '#/components/schemas/User'
+                  token:
+                    type: string
+                    example: "1|abc123..."
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: The provided credentials are incorrect.
+                  errors:
+                    type: object
+
+  /user:
+    get:
+      summary: Get authenticated user
+      description: Retrieve the currently authenticated user
+      security:
+        - sanctum: []
+      responses:
+        '200':
+          description: Authenticated user data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Unauthenticated
+
+  /translations:
+    get:
+      summary: List translations
+      description: Get a paginated list of translations with optional filters
+      security:
+        - sanctum: []
+      parameters:
+        - name: search
+          in: query
+          description: Search term
+          required: false
+          schema:
+            type: string
+        - name: tag
+          in: query
+          description: Tag filter
+          required: false
+          schema:
+            type: string
+        - name: per_page
+          in: query
+          description: Number of items per page (default 50)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Translation'
+                  links:
+                    type: object
+                  meta:
+                    type: object
+    post:
+      summary: Create translation
+      description: Create a new translation
+      security:
+        - sanctum: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreTranslationRequest'
+      responses:
+        '201':
+          description: Translation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Translation'
+        '422':
+          description: Validation error
+
+  /translations/{id}:
+    get:
+      summary: Get translation
+      description: Get a specific translation by ID
+      security:
+        - sanctum: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Translation found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Translation'
+        '404':
+          description: Translation not found
+    put:
+      summary: Update translation
+      description: Update an existing translation
+      security:
+        - sanctum: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTranslationRequest'
+      responses:
+        '200':
+          description: Translation updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Translation'
+        '404':
+          description: Translation not found
+        '422':
+          description: Validation error
+    delete:
+      summary: Delete translation
+      description: Delete a translation by ID
+      security:
+        - sanctum: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Translation deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Translation deleted
+        '404':
+          description: Translation not found
+
+  /translations/search:
+    get:
+      summary: Search translations
+      description: Search translations with advanced filters
+      security:
+        - sanctum: []
+      parameters:
+        - name: key
+          in: query
+          description: Translation key
+          required: false
+          schema:
+            type: string
+        - name: content
+          in: query
+          description: Translation content
+          required: false
+          schema:
+            type: string
+        - name: tag
+          in: query
+          description: Tag
+          required: false
+          schema:
+            type: string
+        - name: locale
+          in: query
+          description: Locale code
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Translation'
+                  links:
+                    type: object
+                  meta:
+                    type: object
+
+  /translations/export:
+    get:
+      summary: Export translations
+      description: Export all translations grouped by locale
+      responses:
+        '200':
+          description: Exported translations
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  en:
+                    key1: value1
+                  fr:
+                    key1: valeur1
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: John Doe
+        email:
+          type: string
+          format: email
+          example: john@example.com
+        email_verified_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Translation:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        locale_id:
+          type: integer
+          example: 1
+        tag_id:
+          type: integer
+          example: 1
+        key:
+          type: string
+          example: welcome.message
+        content:
+          type: string
+          example: Welcome to our app
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        locale:
+          $ref: '#/components/schemas/Locale'
+        tag:
+          $ref: '#/components/schemas/Tag'
+
+    Locale:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        code:
+          type: string
+          example: en
+        name:
+          type: string
+          example: English
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Tag:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: mobile
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    StoreTranslationRequest:
+      type: object
+      required:
+        - locale_id
+        - tag_id
+        - key
+        - content
+      properties:
+        locale_id:
+          type: integer
+          example: 1
+        tag_id:
+          type: integer
+          example: 1
+        key:
+          type: string
+          example: welcome.message
+        content:
+          type: string
+          example: Welcome to our app
+
+    UpdateTranslationRequest:
+      type: object
+      properties:
+        locale_id:
+          type: integer
+          example: 1
+        tag_id:
+          type: integer
+          example: 1
+        key:
+          type: string
+          example: welcome.message
+        content:
+          type: string
+          example: Welcome to our app
+
+  securitySchemes:
+    sanctum:
+      type: apiKey
+      description: Enter token in format (Bearer <token>)
+      name: Authorization
+      in: header
